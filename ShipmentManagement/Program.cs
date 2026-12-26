@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Globalization;
+using System.Text;
 
 Console.Write("Shipment Reference:  ");
 string reference = Console.ReadLine();
@@ -43,3 +44,102 @@ foreach(var nameItem in name)
     correctName.Append(char.ToUpper(nameItem[0]));
     correctName.Append(nameItem.Substring(1).ToLower());
 }
+correctName.ToString();
+
+
+Console.WriteLine("OriginCity: Berlin, Cairo or Dubai ");
+string originCity = string.Empty;
+string inputOrigin = Console.ReadLine().Trim().ToLowerInvariant();
+
+if (inputOrigin == "berlin")
+    originCity = "Berlin";
+else if (inputOrigin == "cairo")
+    originCity = "Cairo";
+else if (inputOrigin == "dubai")
+    originCity = "Dubai";
+else
+    Console.WriteLine("Unknown center");
+
+
+Console.WriteLine("Destination: Berlin, Cairo or Dubai ");
+string destinationCity = string.Empty;
+string inputDestination = Console.ReadLine().Trim().ToLowerInvariant();
+if (inputDestination == "berlin")
+    destinationCity = "Berlin";
+else if (inputDestination == "cairo")
+    destinationCity = "Cairo";
+else if (inputDestination == "dubai")
+    destinationCity = "Dubai";
+else
+{
+    Console.WriteLine("Unknown center");
+    return;
+}
+
+if (originCity == destinationCity)
+{
+    Console.WriteLine(" Destination must be different from origin.");
+    return;
+}
+
+
+Console.WriteLine("Category:  Express, Standard or Heavy Cargo.");
+string category = string.Empty;
+string inputCategory = Console.ReadLine().Trim().ToLowerInvariant();
+if (inputCategory == "express")
+    category = "Express";
+else if (inputCategory == "standard")
+    category = "Standard";
+else if (inputCategory == "heavy cargo")
+    category = "Heavy Cargo";
+else
+{
+    Console.WriteLine(" Unknown category");
+    return;
+}
+
+
+
+string originTimeZoneId = string.Empty;
+if (originCity == "Berlin")
+    originTimeZoneId = "Europe/Berlin";
+else if (originCity == "Cairo")
+    originTimeZoneId = "Africa/Cairo";
+else if (originCity == "Dubai")
+    originTimeZoneId = "Asia/Dubai";
+
+
+TimeZoneInfo timeZone = TimeZoneInfo.FindSystemTimeZoneById(originTimeZoneId);
+
+DateTime registerLocalDateTime;
+while (true)
+{
+    Console.WriteLine("Register Date yyyy-MM-dd");
+    bool isVaildDate = DateOnly.TryParseExact(Console.ReadLine().Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly resultDate);
+    Console.WriteLine("Register Time  HH:mm");
+    bool isVaildTime = TimeOnly.TryParseExact(Console.ReadLine().Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out TimeOnly resultTime);
+    if (!isVaildDate || !isVaildTime)
+    {
+        Console.WriteLine("Invalid date or time format.");
+        continue;
+    }
+
+
+    registerLocalDateTime = resultDate.ToDateTime(resultTime, DateTimeKind.Unspecified);
+
+    if (timeZone.IsInvalidTime(registerLocalDateTime))
+    {
+        Console.WriteLine("Time not Exist");
+        continue;
+    }
+    if (timeZone.IsAmbiguousTime(registerLocalDateTime))
+    {
+        Console.WriteLine("The time happens twice");
+        continue;
+    }
+    break;
+
+
+}
+
+
