@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Data;
 using System.Globalization;
 using System.Text;
 
@@ -363,11 +364,35 @@ else if (currentUtcDateTime > deadLineUtcDateTime)
 else
     status = "In Transit";
 
-Console.WriteLine($"Status {status}");
+Console.WriteLine("========================================");
+Console.WriteLine("        SHIPMENT REPORT                 ");
+Console.WriteLine("========================================");
+
+
+Console.WriteLine($"Reference   {reference}");
+       
+Console.WriteLine($"Customer    {customerName }");
+Console.WriteLine($"Route       {originCity} to {destinationCity}");
+
+Console.WriteLine($"Category    {category}");
+
+Console.WriteLine($"Registered    {registerLocalDateTime}");
+Console.WriteLine($"Dispatch    {dispatchLocalDateTime}");
+Console.WriteLine($"Dispatch UTC    {dispatchUtcDateTime}");
+Console.WriteLine($"Destination Time     {dispatchDestinationLocalTime}");
+Console.WriteLine($"Deadline     {deadLineUtcDateTime}");
+Console.WriteLine($"Delivered     {deliveryDestinationDateTime}");
+
+
+
+
+
+
 if (isDelivered)
 {
     Console.WriteLine($"Trip Time {tripTime.Days} Days, {tripTime.Hours} Hours , {tripTime.Minutes} Minutes");
 }
+Console.WriteLine($"Status {status}");
 
 
 
