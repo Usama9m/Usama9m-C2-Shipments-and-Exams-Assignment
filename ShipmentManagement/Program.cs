@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System;
+using System.Globalization;
 using System.Text;
 
 Console.Write("Shipment Reference:  ");
@@ -25,7 +26,7 @@ string[] name = customerName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEnt
 
 foreach (var item in customerName)
 {
-    if (! (char.IsLetter(item) || item == ' '))
+    if (!(char.IsLetter(item) || item == ' '))
     {
         Console.WriteLine(" Invalid name. Use letters and spaces only");
         break;
@@ -33,13 +34,13 @@ foreach (var item in customerName)
 }
 
 StringBuilder correctName = new StringBuilder();
-foreach(var nameItem in name)
+foreach (var nameItem in name)
 {
-    if (correctName.Length> 0)
+    if (correctName.Length > 0)
     {
         correctName.Append(" ");
     }
-    
+
 
     correctName.Append(char.ToUpper(nameItem[0]));
     correctName.Append(nameItem.Substring(1).ToLower());
@@ -111,13 +112,30 @@ else if (originCity == "Dubai")
 
 TimeZoneInfo timeZone = TimeZoneInfo.FindSystemTimeZoneById(originTimeZoneId);
 
+
+
+string destinationTimeZoneId = string.Empty;
+if (destinationCity == "Berlin")
+    destinationTimeZoneId = "Europe/Berlin";
+else if (destinationCity == "Cairo")
+    destinationTimeZoneId = "Africa/Cairo";
+else if (destinationCity == "Dubai")
+    destinationTimeZoneId = "Asia/Dubai";
+
+
+TimeZoneInfo destinationTimeZone = TimeZoneInfo.FindSystemTimeZoneById(destinationTimeZoneId);
+
+
+
+DateOnly resultDate;
+TimeOnly resultTime;
 DateTime registerLocalDateTime;
 while (true)
 {
     Console.WriteLine("Register Date yyyy-MM-dd");
-    bool isVaildDate = DateOnly.TryParseExact(Console.ReadLine().Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly resultDate);
+    bool isVaildDate = DateOnly.TryParseExact(Console.ReadLine().Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out resultDate);
     Console.WriteLine("Register Time  HH:mm");
-    bool isVaildTime = TimeOnly.TryParseExact(Console.ReadLine().Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out TimeOnly resultTime);
+    bool isVaildTime = TimeOnly.TryParseExact(Console.ReadLine().Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out resultTime);
     if (!isVaildDate || !isVaildTime)
     {
         Console.WriteLine("Invalid date or time format.");
@@ -138,8 +156,225 @@ while (true)
         continue;
     }
     break;
+}
+TimeOnly openingTime;
+TimeOnly cuttingTime;
+if (originCity == "Berlin")
+{
+    openingTime = new TimeOnly(8, 0);
+    cuttingTime = new TimeOnly(15, 0);
+}
+else if (originCity == "Cairo")
+{
+    openingTime = new TimeOnly(9, 0);
+    cuttingTime = new TimeOnly(14, 0);
+}
+else
+{
+    openingTime = new TimeOnly(8, 0);
+    cuttingTime = new TimeOnly(16, 0);
+}
 
+bool isWorkingDay;
+if (originCity == "Berlin")
+{
+    isWorkingDay = resultDate.DayOfWeek != DayOfWeek.Sunday &&
+        resultDate.DayOfWeek != DayOfWeek.Saturday;
+}
+else if (originCity == "Cairo")
+{
+    isWorkingDay = resultDate.DayOfWeek != DayOfWeek.Friday &&
+        resultDate.DayOfWeek != DayOfWeek.Saturday;
+}
+else
+{
+    isWorkingDay = resultDate.DayOfWeek != DayOfWeek.Sunday;
+}
+
+
+DateOnly dispatchDate = default;
+TimeOnly dispatchTime = default;
+
+if (isWorkingDay && resultTime >= openingTime && resultTime <= cuttingTime)
+{
+    dispatchDate = resultDate;
+    dispatchTime = resultTime;
+}
+else if (isWorkingDay && resultTime < openingTime)
+{
+    dispatchDate = resultDate;
+    dispatchTime = openingTime;
+}
+else if (isWorkingDay && cuttingTime >= resultTime)
+{
+    dispatchDate = resultDate;
+    while (
+       (originCity == "Berlin" &&
+        (dispatchDate.DayOfWeek == DayOfWeek.Saturday || dispatchDate.DayOfWeek != DayOfWeek.Sunday)) ||
+            (originCity == "Cairo" &&
+            (dispatchDate.DayOfWeek == DayOfWeek.Friday || dispatchDate.DayOfWeek == DayOfWeek.Saturday)) ||
+            (originCity == "Dubai" &&
+            (dispatchDate.DayOfWeek == DayOfWeek.Sunday)))
+    {
+        dispatchDate = dispatchDate.AddDays(1);
+    }
+    dispatchTime = openingTime;
 
 }
+DateTime dispatchLocalDateTime = dispatchDate.ToDateTime(dispatchTime, DateTimeKind.Unspecified);
+
+DateTime dispatchUtcDateTime = TimeZoneInfo.ConvertTimeToUtc(dispatchLocalDateTime, timeZone);
+
+DateTime dispatchDestinationLocalTime = TimeZoneInfo.ConvertTimeToUtc(dispatchUtcDateTime, destinationTimeZone);
+
+
+
+
+
+//What is the last moment we can deliver?”
+//WHAT YOU DO
+
+//Start from the dispatch date in the destination’s local time. This day is not counted.
+//Count the working days of the destination center: 1, 3 or 5, depending on the category.
+//The deadline is the closing time of the destination center on the last counted day.
+
+
+
+
+int deliveryWorkingDay;
+if (category == "Express")
+    deliveryWorkingDay = 1;
+else if (category == "Standard")
+    deliveryWorkingDay = 3;
+else
+    deliveryWorkingDay = 5;
+
+TimeOnly destinationCloseingTime;
+if (destinationCity == "Berlin")
+    destinationCloseingTime = new TimeOnly(17, 0);
+else if (destinationCity == "Cairo")
+{
+    destinationCloseingTime = new TimeOnly(16, 0);
+}
+else
+    destinationCloseingTime = new TimeOnly(18, 0);
+
+DateOnly deadLineDate = DateOnly.FromDateTime(dispatchDestinationLocalTime);
+int remainingWorkingDay = deliveryWorkingDay;
+while (remainingWorkingDay > 0)
+{
+    deadLineDate = deadLineDate.AddDays(1);
+    bool isDestinationWorkingDay;
+    if (destinationCity == "Berlin")
+    {
+        isDestinationWorkingDay =
+            deadLineDate.DayOfWeek != DayOfWeek.Saturday &&
+            deadLineDate.DayOfWeek != DayOfWeek.Sunday;
+    }
+    else if (destinationCity == "Cairo")
+    {
+        isDestinationWorkingDay =
+            deadLineDate.DayOfWeek != DayOfWeek.Friday &&
+            deadLineDate.DayOfWeek != DayOfWeek.Saturday;
+    }
+    else
+    {
+        isDestinationWorkingDay =
+            deadLineDate.DayOfWeek != DayOfWeek.Sunday;
+    }
+    if (isDestinationWorkingDay)
+    {
+
+        remainingWorkingDay--;
+    }
+}
+
+DateTime deadLineDestinationClosing = deadLineDate.ToDateTime(destinationCloseingTime);
+DateTime deadLineUtcDateTime = TimeZoneInfo.ConvertTime(deadLineDestinationClosing, destinationTimeZone);
+
+bool isDelivered;
+string status = String.Empty;
+DateTime deliveryDestinationDateTime = default;
+DateTime deliveryDestinationUtcDateTime = default;
+
+DateTime currentUtcDateTime = new DateTime(2026,12,24,15,0,0,DateTimeKind.Utc);
+while (true)
+{
+    Console.WriteLine("DeLivered  [Y/N]");
+    string inputDelivered = Console.ReadLine()?.Trim().ToUpperInvariant() ?? "";
+    if (inputDelivered == "Y")
+    {
+        isDelivered = true; break;
+    }
+    if (inputDelivered == "N")
+    {
+        isDelivered = false; break;
+    }
+    Console.WriteLine("Invaild Input Enter (Y / N)");
+
+}
+if (isDelivered)
+{
+    Console.Write("Delivered Time (yyyy-MM-dd HH:mm)");
+    string delivaredTimeinput = (Console.ReadLine() ?? "");
+    while (true)
+    {
+        bool isValidDeliveredTime = DateTime.TryParseExact(delivaredTimeinput,
+            "yyyy-MM-dd HH:mm",
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out deliveryDestinationDateTime);
+
+        if (!isValidDeliveredTime)
+        {
+            Console.WriteLine("Invalid Date or Time");
+            continue;
+        }
+
+        deliveryDestinationUtcDateTime = TimeZoneInfo.ConvertTimeToUtc(deliveryDestinationDateTime, destinationTimeZone);
+
+        if (deliveryDestinationUtcDateTime < dispatchUtcDateTime||deliveryDestinationUtcDateTime>currentUtcDateTime)
+        {
+            Console.WriteLine("invaild DateTime");
+            continue;
+        }
+
+
+
+        break;
+    }
+
+}
+TimeSpan  tripTime = TimeSpan.Zero;
+if (isDelivered)
+{
+    tripTime = deliveryDestinationUtcDateTime - dispatchUtcDateTime;
+    status = deliveryDestinationUtcDateTime <= deadLineUtcDateTime ? "Delivered on Time" : "Delivere Late";
+
+}
+else if (currentUtcDateTime < dispatchUtcDateTime)
+{
+    status = "Scheduled";
+}
+else if (currentUtcDateTime > deadLineUtcDateTime)
+{
+    status = "Overdue";
+}
+else
+    status = "In Transit";
+
+Console.WriteLine($"Status {status}");
+if (isDelivered)
+{
+    Console.WriteLine($"Trip Time {tripTime.Days} Days, {tripTime.Hours} Hours , {tripTime.Minutes} Minutes");
+}
+
+
+
+
+
+
+
+
 
 
