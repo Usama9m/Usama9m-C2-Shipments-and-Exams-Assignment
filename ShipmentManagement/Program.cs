@@ -366,7 +366,6 @@ else
 
 Console.WriteLine("========================================");
 Console.WriteLine("        SHIPMENT REPORT                 ");
-Console.WriteLine("========================================");
 
 
 Console.WriteLine($"Reference   {reference}");
@@ -380,7 +379,7 @@ Console.WriteLine($"Registered    {registerLocalDateTime}");
 Console.WriteLine($"Dispatch    {dispatchLocalDateTime}");
 Console.WriteLine($"Dispatch UTC    {dispatchUtcDateTime}");
 Console.WriteLine($"Destination Time     {dispatchDestinationLocalTime}");
-Console.WriteLine($"Deadline     {deadLineUtcDateTime}");
+Console.WriteLine($"Deadline     {deadLineDestinationClosing:yyyy-MM-dd HH:mm} {destinationCity}");
 Console.WriteLine($"Delivered     {deliveryDestinationDateTime}");
 
 
@@ -396,10 +395,67 @@ Console.WriteLine($"Status {status}");
 
 
 
+StringBuilder shipmentList = new StringBuilder();
+
+int shipmentCount = 0;
+int scheduledCount = 0;
+int intransitCount = 0;
+int overdueCount = 0;
+int deliveredOnTimeCount = 0;
+int deliveredLateTimeCount = 0;
+int deliveredCount = 0;
+TimeSpan totalTrip = TimeSpan.Zero;
+
+shipmentCount++;
+shipmentList.Append($"{shipmentCount}, {reference}, {customerName} , {originCity} to {destinationCity} | {status} ");
+if (status == "Scheduled")
+    scheduledCount++;
+else if (status == "In Transit")
+    intransitCount++;
+else if (status == "Overdue") overdueCount++;
+else if (status == "Delivered On Time") deliveredCount++;
+else if (status == "Delivere Late") deliveredLateTimeCount++;
+
+if (isDelivered)
+{
+    deliveredCount++;
+    totalTrip += tripTime; 
+}
 
 
+string anotherProcess = string.Empty;
+
+do
+{
+    Console.WriteLine("Process another shipment? (Y/N) ");
+    anotherProcess = (Console.ReadLine() ?? "").Trim().ToUpperInvariant();
+    if (anotherProcess != "Y" && anotherProcess != "N")
+    {
+        Console.WriteLine("InVaild answer , Enter Y or N");
+    }
+}
+while (anotherProcess != "Y" && anotherProcess!="N");
+if (anotherProcess == "N")
+    return;
 
 
+shipmentList.Insert(0, $"SHIPMENTS TODAY: {shipmentCount}");
+Console.Write(shipmentList.ToString());
 
+Console.WriteLine($"Scheduled             {scheduledCount}");
+Console.WriteLine($"Scheduled             {scheduledCount}");
+Console.WriteLine($"Overdue               {overdueCount}");
+Console.WriteLine($"Delivered On Time     {deliveredOnTimeCount}");
+Console.WriteLine($"Delivered Late        {deliveredLateTimeCount}");
 
+if (deliveredCount == 0)
+{
+    Console.WriteLine("            N / A");
+}
+TimeSpan avarageTripTime = TimeSpan.FromTicks(totalTrip.Ticks/deliveredCount);
+string days = avarageTripTime.Days == 1 ? "day" : "days";
+string hours = avarageTripTime.Hours == 1 ? "hour" : "hours";
+string minutes = avarageTripTime.Minutes == 1 ? "minute" : "minutes";
+
+Console.WriteLine($"Avarage Trip Time          {avarageTripTime.Days} {days} , {avarageTripTime.Hours} {hours} ,  {avarageTripTime.Minutes} {minutes} ");
 
